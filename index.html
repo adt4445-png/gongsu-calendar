@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>공수 달력</title>
+<style>
+  :root {
+    --bg: #f5f4ef;
+    --surface: #ffffff;
+    --surface-2: #eceae2;
+    --line: #e2dfd5;
+    --line-strong: #cfcabd;
+    --text: #181a1f;
+    --text-2: #575b66;
+    --text-3: #8c919c;
+    --accent: #d9480f;
+    --accent-soft: #fff0e6;
+    --accent-text: #b83806;
+    --green: #15803d;
+    --green-soft: #e9f7ee;
+    --blue: #1d4ed8;
+    --blue-soft: #e8f0fe;
+    --red: #dc2626;
+    --red-soft: #feecec;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --gray-soft: #eceae2;
+    --shadow: 0 2px 10px rgba(24, 26, 31, 0.06);
+    --radius: 14px;
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --font-mono: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111317;
+      --surface: #1b1e24;
+      --surface-2: #242830;
+      --line: #2b303a;
+      --line-strong: #3a404d;
+      --text: #f1f3f5;
+      --text-2: #a9b0bd;
+      --text-3: #717885;
+      --accent: #ff6b35;
+      --accent-soft: rgba(255, 107, 53, 0.16);
+      --accent-text: #ff8a5c;
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.14);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.15);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --gray-soft: #262a33;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .app {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 14px 20px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 10px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-family: inherit;
+  }
+  .icon-btn:active { transform: scale(0.97); }
+
+  .month-title-wrap {
+    display: flex;
+    flex-direction: column;
+    padding: 0 4px;
+  }
+  .month-title {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .period-sub {
+    font-size: 11px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 780px) {
+    .layout {
+      grid-template-columns: 1.25fr 0.9fr;
+      align-items: start;
+    }
+  }
+  .col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Summary Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .summary-card {
+    padding: 14px 16px;
+  }
+
+  .summary-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .summary-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .wage-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    border: none;
+    font-family: inherit;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stat-box {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 10px 10px;
+    min-width: 0;
+  }
+  .stat-k {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .stat-v {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stat-v.accent { color: var(--accent); }
+  .stat-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-top: 2px;
+  }
+
+  /* Calendar */
+  .cal-card {
+    padding: 10px 8px 12px;
+  }
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-2);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+  .weekdays .sun { color: var(--red); }
+  .weekdays .sat { color: var(--blue); }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .day-cell {
+    position: relative;
+    min-height: 74px;
+    padding: 5px 3px 4px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    text-align: center;
+    color: inherit;
+    font-family: inherit;
+    min-width: 0;
+  }
+  .day-cell:hover { background: var(--surface-2); }
+  .day-cell:active { transform: scale(0.97); }
+  .day-cell.other-month { opacity: 0.36; }
+  .day-cell.today {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .day-cell.has-entry {
+    background: var(--surface-2);
+  }
+  .day-cell.today.has-entry {
+    background: var(--accent-soft);
+  }
+
+  .day-num {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .day-cell.sun .day-num { color: var(--red); }
+  .day-cell.sat .day-num { color: var(--blue); }
+
+  .gongsu-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 7px;
+    line-height: 1.15;
+    max-width: 100%;
+  }
+  .g-full { background: var(--green-soft); color: var(--green); }
+  .g-over { background: var(--accent-soft); color: var(--accent-text); }
+  .g-max  { background: var(--amber-soft); color: var(--amber); }
+  .g-half { background: var(--blue-soft); color: var(--blue); }
+  .g-night { background: rgba(99, 102, 241, 0.16); color: #4f46e5; }
+  .g-off  { background: var(--gray-soft); color: var(--text-3); border: 1px solid var(--line-strong); }
+  @media (prefers-color-scheme: dark) {
+    .g-night { background: rgba(129, 140, 248, 0.22); color: #a5b4fc; }
+  }
+  .badge-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    align-items: center;
+  }
+  .gongsu-badge.compact {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+
+  .site-tag {
+    font-size: 10px;
+    font-weight: 400;
+    color: #525763;
+    opacity: 1;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.15;
+  }
+  @media (prefers-color-scheme: dark) {
+    .site-tag { color: #c2c7d0; }
+  }
+
+  .memo-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Quick legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 6px 0;
+    font-size: 11px;
+    color: var(--text-2);
+    justify-content: center;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+
+  /* Tabs & Breakdown */
+  .section-card { padding: 14px; }
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .tab-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  .list-empty {
+    text-align: center;
+    padding: 24px 12px;
+    color: var(--text-3);
+    font-size: 13px;
+  }
+
+  .site-row, .log-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .site-row:last-child, .log-row:last-child { border-bottom: none; }
+  .log-row { cursor: pointer; }
+  .log-row:hover { background: var(--surface-2); border-radius: 8px; }
+
+  .row-left { min-width: 0; }
+  .row-title {
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-sub {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-right {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .row-gongsu {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .row-money {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; flex: 1; }
+  .btn-secondary { background: var(--surface-2); color: var(--text); flex: 1; }
+  #toggleSummaryBtn {
+    border: 1.5px solid var(--line-strong);
+    font-weight: 800;
+    color: var(--text);
+  }
+  .btn-danger { background: var(--red-soft); color: var(--red); }
+
+  .helper-link {
+    display: block;
+    text-align: center;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-3);
+    text-decoration: none;
+  }
+
+  /* Modal / Bottom Sheet */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.48);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+  .backdrop.open { display: flex; }
+  @media (min-width: 640px) {
+    .backdrop { align-items: center; }
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 440px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.3);
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sheet-title {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .sheet-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .field { margin-bottom: 13px; }
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 6px;
+  }
+
+  .gongsu-presets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .preset-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 9px 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .preset-btn.p-off { background: var(--gray-soft); color: var(--text-2); border-color: var(--line-strong); }
+  .preset-btn.p-off.active { background: var(--text-2); border-color: var(--text-2); color: #fff; }
+  .preset-btn.p-half { background: var(--blue-soft); color: var(--blue); border-color: rgba(29, 78, 216, 0.25); }
+  .preset-btn.p-half.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .preset-btn.p-full { background: var(--green-soft); color: var(--green); border-color: rgba(21, 128, 61, 0.25); }
+  .preset-btn.p-full.active { background: var(--green); border-color: var(--green); color: #fff; }
+  .preset-btn.p-over { background: var(--accent-soft); color: var(--accent-text); border-color: rgba(217, 72, 15, 0.28); }
+  .preset-btn.p-over.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .preset-btn.p-max { background: var(--amber-soft); color: var(--amber); border-color: rgba(234, 179, 8, 0.35); }
+  .preset-btn.p-max.active { background: #eab308; border-color: #eab308; color: #181a1f; }
+  .preset-btn.p-custom { background: rgba(99, 102, 241, 0.12); color: #4f46e5; border-color: rgba(99, 102, 241, 0.28); }
+  .preset-btn.p-custom.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    .preset-btn.p-custom { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; border-color: rgba(129, 140, 248, 0.35); }
+    .preset-btn.p-custom.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+  }
+
+  .input {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  .input:focus { border-color: var(--accent); }
+  .input.mono { font-family: var(--font-mono); font-weight: 700; }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .chip {
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--text-2);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .calc-preview {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 13px;
+  }
+  .calc-preview strong {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--accent);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #181a1f;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 100;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+<meta name="description" content="공수(일당) 기록과 월 정산을 관리하는 달력 앱">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="공수 달력">
+<meta name="application-name" content="공수 달력">
+<meta name="theme-color" content="#f5f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111317" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%20%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23d9480f%22/%3E%20%3Crect%20x=%2214%22%20y=%2218%22%20width=%2236%22%20height=%2233%22%20rx=%225%22%20fill=%22%23ffffff%22/%3E%20%3Crect%20x=%2214%22%20y=%2218%22%20width=%2236%22%20height=%229%22%20rx=%225%22%20fill=%22%23ffffff%22/%3E%20%3Crect%20x=%2220%22%20y=%2211%22%20width=%225%22%20height=%2211%22%20rx=%222.5%22%20fill=%22%23ffffff%22/%3E%20%3Crect%20x=%2239%22%20y=%2211%22%20width=%225%22%20height=%2211%22%20rx=%222.5%22%20fill=%22%23ffffff%22/%3E%20%3Crect%20x=%2214%22%20y=%2227%22%20width=%2236%22%20height=%222%22%20fill=%22%23d9480f%22%20opacity=%220.35%22/%3E%20%3Ccircle%20cx=%2223%22%20cy=%2235%22%20r=%223%22%20fill=%22%23d9480f%22%20opacity=%220.55%22/%3E%20%3Ccircle%20cx=%2232%22%20cy=%2235%22%20r=%223%22%20fill=%22%23d9480f%22%20opacity=%220.55%22/%3E%20%3Ccircle%20cx=%2241%22%20cy=%2235%22%20r=%223%22%20fill=%22%23d9480f%22/%3E%20%3Ccircle%20cx=%2223%22%20cy=%2244%22%20r=%223%22%20fill=%22%23d9480f%22%20opacity=%220.55%22/%3E%20%3Ccircle%20cx=%2232%22%20cy=%2244%22%20r=%223%22%20fill=%22%23d9480f%22%20opacity=%220.55%22/%3E%20%3Ccircle%20cx=%2241%22%20cy=%2244%22%20r=%223%22%20fill=%22%23d9480f%22%20opacity=%220.55%22/%3E%20%3C/svg%3E">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="month-nav">
+      <button class="icon-btn" id="prevMonth" aria-label="이전 달">◀</button>
+      <div class="month-title-wrap">
+        <div class="month-title" id="monthTitle">2026년 12월</div>
+        <div class="period-sub" id="periodSub">12.01 ~ 12.31</div>
+      </div>
+      <button class="icon-btn" id="nextMonth" aria-label="다음 달">▶</button>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="todayBtn">오늘</button>
+      <button class="icon-btn" id="settingsBtn">⚙️ 설정</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col">
+      <section class="card summary-card" id="summarySection" style="display:none;">
+        <div class="summary-top">
+          <span class="summary-label" id="summaryLabel">이번 정산 합계</span>
+          <button class="wage-pill" id="quickSettingsBtn">정산 설정</button>
+        </div>
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="stat-k">총 공수</div>
+            <div class="stat-v accent" id="sumGongsu">0.0</div>
+            <div class="stat-sub" id="sumDays">출근 0일</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k">세전 총액</div>
+            <div class="stat-v" id="sumGross">0원</div>
+            <div class="stat-sub" id="sumAvg">일평균 0원</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-k" id="netLabel">예상 실수령</div>
+            <div class="stat-v" id="sumNet">0원</div>
+            <div class="stat-sub" id="taxSub">세금 0% 적용</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card cal-card">
+        <div class="weekdays">
+          <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
+        </div>
+        <div class="days-grid" id="daysGrid"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#4f46e5"></i>야간</span>
+          <span><i class="dot" style="background:var(--green)"></i>주간 1.0</span>
+          <span><i class="dot" style="background:var(--accent)"></i>주간 1.5+</span>
+          <span><i class="dot" style="background:var(--blue)"></i>0.5 반공수</span>
+          <span><i class="dot" style="background:var(--text-3)"></i>휴무</span>
+        </div>
+        <div class="action-row" style="margin-top:12px;">
+          <button type="button" class="btn btn-secondary" id="toggleSummaryBtn">📊 정산 합계 보기</button>
+          <button type="button" class="btn btn-primary" id="addTodayBtn">+ 오늘 공수 입력</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col" id="detailSummaryCol" style="display:none;">
+      <section class="card section-card">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="sites">현장별 합계</button>
+          <button class="tab-btn" data-tab="logs">일자별 내역</button>
+        </div>
+        <div id="tabContent"></div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-secondary" id="copyReportBtn">📋 카톡용 정산 보기</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Entry Modal -->
+<div class="backdrop" id="entryBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="entryDateTitle">2026년 12월 12일</div>
+      </div>
+      <div class="sheet-nav">
+        <button class="icon-btn" id="prevDayBtn" title="전날">◀</button>
+        <button class="icon-btn" id="nextDayBtn" title="다음날">▶</button>
+        <button class="icon-btn" id="closeEntryBtn">✕</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:stretch;margin-bottom:10px;">
+      <div style="flex:1;min-width:0;">
+        <div id="customGongsuWrap" style="display:none;margin-bottom:10px;">
+          <div class="field-label"><span>공수 직접 입력</span></div>
+          <input type="number" step="0.1" min="0" max="5" class="input mono" id="entryGongsu" placeholder="예: 1.2">
+        </div>
+
+        <div class="field" style="margin-bottom:10px;">
+          <div class="field-label"><span>일당 (단가)</span></div>
+          <div class="chips" id="wagePresetButtons" style="margin-top:0;margin-bottom:6px;"></div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <input type="number" step="1000" min="0" class="input mono" id="entryWage" placeholder="직접 입력" style="flex:1;min-width:0;padding:8px 10px;font-size:14px;">
+            <button type="button" class="icon-btn" id="addWagePresetBtn" style="white-space:nowrap;height:38px;padding:0 10px;font-size:12px;background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent);">+ 저장</button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:10px;">
+          <div class="field-label">
+            <span>현장명</span>
+            <div id="siteColorPalette" style="display:inline-flex;gap:5px;align-items:center;"></div>
+          </div>
+          <input type="text" class="input" id="entrySite" placeholder="예: 판교 현장, 여주 등" style="padding:8px 10px;font-size:14px;">
+          <div class="chips" id="recentSitesChips"></div>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <div class="field-label"><span>메모</span></div>
+          <input type="text" class="input" id="entryMemo" placeholder="식대, 야간작업 등" style="padding:8px 10px;font-size:14px;">
+        </div>
+      </div>
+
+      <div style="width:46px;flex-shrink:0;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;">
+        <span style="font-size:10px;font-weight:500;color:var(--text-3);text-align:center;">공수</span>
+        <button type="button" class="preset-btn p-custom" id="toggleCustomGongsuBtn" style="padding:5px 2px;font-size:11px;font-weight:500;border-radius:7px;">+</button>
+        <button type="button" class="preset-btn p-max" data-val="2" style="padding:5px 2px;font-size:11px;font-weight:500;border-radius:7px;">2.0</button>
+        <button type="button" class="preset-btn p-over" data-val="1.5" style="padding:5px 2px;font-size:11px;font-weight:500;border-radius:7px;">1.5</button>
+        <button type="button" class="preset-btn p-full" data-val="1" style="padding:5px 2px;font-size:11px;font-weight:500;border-radius:7px;">1.0</button>
+        <button type="button" class="preset-btn p-half" data-val="0.5" style="padding:5px 2px;font-size:11px;font-weight:500;border-radius:7px;">0.5</button>
+        <button type="button" class="preset-btn p-off" data-val="0" style="padding:5px 2px;font-size:11px;font-weight:500;border-radius:7px;">휴무</button>
+      </div>
+    </div>
+
+    <div class="calc-preview" style="margin-bottom:10px;">
+      <div>
+        <div>이날 총 예상 일당</div>
+        <div id="entryPreviewSplit" style="font-size:11px;color:var(--text-2);margin-top:2px;"></div>
+      </div>
+      <strong id="entryPreviewMoney">0원</strong>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+      <span style="font-size:12px;color:var(--text-2);">입력 구분</span>
+      <div style="display:inline-flex;gap:4px;background:var(--surface-2);padding:3px;border-radius:9px;">
+        <button type="button" class="tab-btn shift-tab active" data-shift="night" id="shiftTabNight" style="flex:none;padding:5px 10px;font-size:12px;border-radius:7px;">🌙 야간</button>
+        <button type="button" class="tab-btn shift-tab" data-shift="day" id="shiftTabDay" style="flex:none;padding:5px 10px;font-size:12px;border-radius:7px;">☀️ 주간</button>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button type="button" class="btn btn-danger" id="deleteEntryBtn" style="display:none">삭제</button>
+      <button type="button" class="btn btn-primary" id="saveEntryBtn">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="backdrop" id="settingsBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div class="sheet-title">⚙️ 기본 정산 설정</div>
+      <button class="icon-btn" id="closeSettingsBtn">✕</button>
+    </div>
+
+    <div class="field">
+      <div class="field-label"><span>원터치 단가 버튼 관리</span><span>추가/삭제</span></div>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input type="number" step="1000" min="0" class="input mono" id="newSettingWageInput" placeholder="예: 220000" style="flex:1;">
+        <button type="button" class="icon-btn" id="addSettingWageBtn" style="height:42px;padding:0 12px;background:var(--accent);color:#fff;border-color:var(--accent);">+ 추가</button>
+      </div>
+      <div class="chips" id="settingWageChips"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label"><span>월 정산 시작일</span><span>급여 마감 기준</span></div>
+      <select class="input" id="setStartDay">
+        <option value="1">매월 1일 ~ 말일 (기본)</option>
+        <option value="6">전월 6일 ~ 당월 5일</option>
+        <option value="11">전월 11일 ~ 당월 10일</option>
+        <option value="16">전월 16일 ~ 당월 15일</option>
+        <option value="21">전월 21일 ~ 당월 20일</option>
+        <option value="26">전월 26일 ~ 당월 25일</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <div class="field-label"><span>세금/공제율 (%)</span><span>실수령액 계산용</span></div>
+      <div class="chips" style="margin-bottom:8px;">
+        <button type="button" class="chip tax-chip" data-tax="0">공제 없음 (0%)</button>
+        <button type="button" class="chip tax-chip" data-tax="3.3">프리랜서 3.3%</button>
+        <button type="button" class="chip tax-chip" data-tax="4.5">4.5%</button>
+      </div>
+      <input type="number" step="0.1" min="0" max="50" class="input mono" id="setTaxRate" placeholder="0">
+    </div>
+
+    <div class="field">
+      <div class="field-label"><span>기본 현장명 (선택)</span><span>새 입력 시 자동 채움</span></div>
+      <input type="text" class="input" id="setDefaultSite" placeholder="비워두면 직접 입력">
+    </div>
+
+    <div class="action-row">
+      <button type="button" class="btn btn-primary" id="saveSettingsBtn">설정 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="backdrop" id="reportBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div class="sheet-title">📋 카톡용 정산 내역</div>
+      <button class="icon-btn" id="closeReportBtn">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--text-2);margin-bottom:8px;">아래 내용을 길게 눌러 전체 선택 후 복사해 주세요.</div>
+    <textarea class="input mono" id="reportTextArea" readonly rows="10" style="font-size:13px;line-height:1.5;resize:vertical;user-select:text;-webkit-user-select:text;"></textarea>
+    <div class="action-row">
+      <button type="button" class="btn btn-primary" id="selectReportBtn">전체 선택</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const SETTINGS_KEY = "gongsu:settings";
+  const ENTRY_PREFIX = "gongsu:entry:";
+  const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+  const DEFAULT_SETTINGS = {
+    defaultWage: 200000,
+    startDay: 1,
+    taxRate: 0,
+    defaultSite: "",
+    recentSites: [],
+    wagePresets: [],
+    siteColors: {}
+  };
+
+  const SITE_COLORS = [
+    { id: "", label: "기본", light: "var(--text-2)", dark: "var(--text-2)", dot: "#9ca3af" },
+    { id: "red", label: "빨강", light: "#dc2626", dark: "#f87171", dot: "#ef4444" },
+    { id: "orange", label: "주황", light: "#ea580c", dark: "#fb923c", dot: "#f97316" },
+    { id: "yellow", label: "노랑", light: "#ca8a04", dark: "#facc15", dot: "#eab308" },
+    { id: "green", label: "초록", light: "#16a34a", dark: "#4ade80", dot: "#22c55e" },
+    { id: "blue", label: "파랑", light: "#2563eb", dark: "#60a5fa", dot: "#3b82f6" },
+    { id: "purple", label: "보라", light: "#7c3aed", dark: "#a78bfa", dot: "#8b5cf6" }
+  ];
+
+  function getSiteColorCss(siteName) {
+    const key = (siteName || "").trim();
+    if (!key) return "";
+    const colorId = (settings.siteColors && settings.siteColors[key]) || "";
+    if (!colorId) return "";
+    const found = SITE_COLORS.find(c => c.id === colorId);
+    if (!found) return "";
+    const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return isDark ? found.dark : found.light;
+  }
+
+  let settings = loadSettings();
+  const now = new Date();
+  let viewYear = now.getFullYear();
+  let viewMonth = now.getMonth() + 1; // 1~12
+  let activeTab = "sites";
+  let editingDateKey = null;
+  let activeShift = "night";
+  let draftEntry = { day: null, night: null };
+  let hadExistingOnOpen = false;
+  let nightTouched = false;
+  let dayTouched = false;
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return { ...DEFAULT_SETTINGS };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  function saveSettings(next) {
+    settings = next;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
+
+  function normalizeEntry(raw) {
+    if (!raw) return null;
+    if ("day" in raw || "night" in raw) {
+      return { day: raw.day || null, night: raw.night || null };
+    }
+    return {
+      day: {
+        gongsu: Number(raw.gongsu) || 0,
+        wage: Number(raw.wage) || 0,
+        site: raw.site || "",
+        memo: raw.memo || ""
+      },
+      night: null
+    };
+  }
+
+  function getEntry(dateKey) {
+    try {
+      const raw = localStorage.getItem(ENTRY_PREFIX + dateKey);
+      return raw ? normalizeEntry(JSON.parse(raw)) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function setEntry(dateKey, data) {
+    localStorage.setItem(ENTRY_PREFIX + dateKey, JSON.stringify(data));
+  }
+
+  function removeEntry(dateKey) {
+    localStorage.removeItem(ENTRY_PREFIX + dateKey);
+  }
+
+  function pad(n) { return String(n).padStart(2, "0"); }
+  function toDateKey(d) {
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function parseDateKey(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function fmtWon(n) {
+    return Math.round(n).toLocaleString("ko-KR") + "원";
+  }
+  function fmtGongsu(g) {
+    const n = Number(g) || 0;
+    return Number.isInteger(n) ? n.toFixed(1) : String(Math.round(n * 100) / 100);
+  }
+
+  function getPeriodRange(year, month, startDay) {
+    if (startDay === 1) {
+      const start = new Date(year, month - 1, 1);
+      const end = new Date(year, month, 0);
+      return { start, end };
+    }
+    const start = new Date(year, month - 2, startDay);
+    const end = new Date(year, month - 1, startDay - 1);
+    return { start, end };
+  }
+
+  function getEntriesInRange(start, end) {
+    const list = [];
+    const cur = new Date(start);
+    while (cur <= end) {
+      const key = toDateKey(cur);
+      const entry = getEntry(key);
+      if (entry) {
+        list.push({ dateKey: key, date: new Date(cur), ...entry });
+      }
+      cur.setDate(cur.getDate() + 1);
+    }
+    return list;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function render() {
+    const { start, end } = getPeriodRange(viewYear, viewMonth, settings.startDay);
+    document.getElementById("monthTitle").textContent = `${viewYear}년 ${viewMonth}월`;
+    document.getElementById("periodSub").textContent =
+      `${pad(start.getMonth()+1)}.${pad(start.getDate())} ~ ${pad(end.getMonth()+1)}.${pad(end.getDate())}`;
+
+    const presetCount = (settings.wagePresets || []).length;
+    document.getElementById("quickSettingsBtn").textContent =
+      presetCount > 0 ? `단가 버튼 ${presetCount}개` : "정산 설정";
+
+    const entries = getEntriesInRange(start, end);
+    let totalGongsu = 0;
+    let dayGongsu = 0;
+    let nightGongsu = 0;
+    let workDays = 0;
+    let totalGross = 0;
+
+    entries.forEach(e => {
+      let workedToday = false;
+      if (e.day && Number(e.day.gongsu) > 0) {
+        const g = Number(e.day.gongsu);
+        const w = Number(e.day.wage) || 0;
+        dayGongsu += g;
+        totalGongsu += g;
+        totalGross += g * w;
+        workedToday = true;
+      }
+      if (e.night && Number(e.night.gongsu) > 0) {
+        const g = Number(e.night.gongsu);
+        const w = Number(e.night.wage) || 0;
+        nightGongsu += g;
+        totalGongsu += g;
+        totalGross += g * w;
+        workedToday = true;
+      }
+      if (workedToday) workDays += 1;
+    });
+
+    const taxRate = Number(settings.taxRate) || 0;
+    const totalNet = totalGross * (1 - taxRate / 100);
+
+    document.getElementById("sumGongsu").textContent = fmtGongsu(totalGongsu);
+    document.getElementById("sumDays").textContent = nightGongsu > 0
+      ? `출근 ${workDays}일 (야 ${fmtGongsu(nightGongsu)} · 주 ${fmtGongsu(dayGongsu)})`
+      : `출근 ${workDays}일`;
+    document.getElementById("sumGross").textContent = fmtWon(totalGross);
+    document.getElementById("sumAvg").textContent = workDays ? `일평균 ${fmtWon(totalGross / workDays)}` : "일평균 0원";
+    document.getElementById("sumNet").textContent = fmtWon(totalNet);
+    document.getElementById("taxSub").textContent = taxRate > 0 ? `공제 ${taxRate}% 적용` : "공제 없음";
+
+    renderCalendar(start, end);
+    renderBreakdown(entries);
+  }
+
+  function renderCalendar(periodStart, periodEnd) {
+    const grid = document.getElementById("daysGrid");
+    grid.innerHTML = "";
+
+    const calStart = new Date(viewYear, viewMonth - 1, 1);
+    const firstDow = calStart.getDay();
+    const startCell = new Date(calStart);
+    startCell.setDate(calStart.getDate() - firstDow);
+
+    const lastDayOfMonth = new Date(viewYear, viewMonth, 0);
+    const totalNeeded = firstDow + lastDayOfMonth.getDate();
+    const cellCount = Math.ceil(totalNeeded / 7) * 7;
+
+    const todayKey = toDateKey(new Date());
+
+    for (let i = 0; i < cellCount; i++) {
+      const d = new Date(startCell);
+      d.setDate(startCell.getDate() + i);
+      const key = toDateKey(d);
+      const entry = getEntry(key);
+      const dow = d.getDay();
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "day-cell";
+      if (d.getMonth() + 1 !== viewMonth) btn.classList.add("other-month");
+      if (dow === 0) btn.classList.add("sun");
+      if (dow === 6) btn.classList.add("sat");
+      if (key === todayKey) btn.classList.add("today");
+      if (entry) btn.classList.add("has-entry");
+
+      const numEl = document.createElement("span");
+      numEl.className = "day-num";
+      numEl.textContent = d.getDate();
+      btn.appendChild(numEl);
+
+      if (entry) {
+        const dShift = entry.day;
+        const nShift = entry.night;
+        const dg = dShift ? (Number(dShift.gongsu) || 0) : 0;
+        const ng = nShift ? (Number(nShift.gongsu) || 0) : 0;
+        const hasBoth = dShift && nShift && dg > 0 && ng > 0;
+
+        if (hasBoth) {
+          const stack = document.createElement("div");
+          stack.className = "badge-stack";
+          const b2 = document.createElement("span");
+          b2.className = "gongsu-badge compact g-night";
+          b2.textContent = "야 " + fmtGongsu(ng);
+          const b1 = document.createElement("span");
+          b1.className = "gongsu-badge compact " + (dg < 1 ? "g-half" : dg === 1 ? "g-full" : "g-over");
+          b1.textContent = "주 " + fmtGongsu(dg);
+          stack.appendChild(b2);
+          stack.appendChild(b1);
+          btn.appendChild(stack);
+        } else if (nShift && ng > 0) {
+          const b = document.createElement("span");
+          b.className = "gongsu-badge g-night";
+          b.textContent = "야 " + fmtGongsu(ng);
+          btn.appendChild(b);
+        } else if (dShift) {
+          const b = document.createElement("span");
+          b.className = "gongsu-badge " + (
+            dg === 0 ? "g-off" : dg < 1 ? "g-half" : dg === 1 ? "g-full" : dg >= 2 ? "g-max" : "g-over"
+          );
+          b.textContent = dg === 0 ? "휴무" : "주 " + fmtGongsu(dg);
+          btn.appendChild(b);
+        }
+
+        const nSite = (nShift && nShift.site || "").trim();
+        const dSite = (dShift && dShift.site || "").trim();
+        let siteText = "";
+        if (nSite && dSite) {
+          siteText = nSite === dSite ? nSite : `${nSite}/${dSite}`;
+        } else {
+          siteText = nSite || dSite;
+        }
+        if (siteText) {
+          const tag = document.createElement("span");
+          tag.className = "site-tag";
+          tag.textContent = siteText;
+          const cCss = getSiteColorCss(nSite || dSite);
+          if (cCss) {
+            tag.style.color = cCss;
+            tag.style.opacity = "1";
+            tag.style.fontWeight = "600";
+          }
+          btn.appendChild(tag);
+        }
+        if ((dShift && dShift.memo) || (nShift && nShift.memo)) {
+          const dot = document.createElement("span");
+          dot.className = "memo-dot";
+          btn.appendChild(dot);
+        }
+      }
+
+      btn.addEventListener("click", () => openEntryModal(key));
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderBreakdown(entries) {
+    const container = document.getElementById("tabContent");
+    if (!entries.length) {
+      container.innerHTML = `<div class="list-empty">이 기간에 기록된 공수가 아직 없어요.<br>달력 날짜를 눌러 공수를 입력해 보세요.</div>`;
+      return;
+    }
+
+    if (activeTab === "sites") {
+      const map = new Map();
+      const addShiftToMap = (shift, type, dateKey) => {
+        if (!shift || Number(shift.gongsu) <= 0) return;
+        const site = (shift.site || "").trim() || "미지정 현장";
+        const g = Number(shift.gongsu) || 0;
+        const w = Number(shift.wage) || 0;
+        if (!map.has(site)) map.set(site, { site, gongsu: 0, dayG: 0, nightG: 0, daySet: new Set(), money: 0 });
+        const item = map.get(site);
+        item.gongsu += g;
+        if (type === "day") item.dayG += g; else item.nightG += g;
+        item.daySet.add(dateKey);
+        item.money += g * w;
+      };
+
+      entries.forEach(e => {
+        addShiftToMap(e.night, "night", e.dateKey);
+        addShiftToMap(e.day, "day", e.dateKey);
+      });
+
+      const rows = Array.from(map.values()).sort((a, b) => b.gongsu - a.gongsu);
+      if (!rows.length) {
+        container.innerHTML = `<div class="list-empty">출근 공수가 아직 없어요.</div>`;
+        return;
+      }
+      container.innerHTML = rows.map(r => {
+        const parts = [`출근 ${r.daySet.size}일`];
+        if (r.nightG > 0) parts.push(`야간 ${fmtGongsu(r.nightG)}`);
+        if (r.dayG > 0) parts.push(`주간 ${fmtGongsu(r.dayG)}`);
+        const splitText = parts.join(" · ");
+        const cCss = getSiteColorCss(r.site);
+        const titleStyle = cCss ? `style="color:${cCss}"` : "";
+        return `
+          <div class="site-row">
+            <div class="row-left">
+              <div class="row-title" ${titleStyle}>${escapeHtml(r.site)}</div>
+              <div class="row-sub">${splitText}</div>
+            </div>
+            <div class="row-right">
+              <div class="row-gongsu">${fmtGongsu(r.gongsu)} 공수</div>
+              <div class="row-money">${fmtWon(r.money)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    } else {
+      const sorted = [...entries].sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      container.innerHTML = sorted.map(e => {
+        const d = e.date;
+        const dg = e.day ? (Number(e.day.gongsu) || 0) : 0;
+        const dw = e.day ? (Number(e.day.wage) || 0) : 0;
+        const ng = e.night ? (Number(e.night.gongsu) || 0) : 0;
+        const nw = e.night ? (Number(e.night.wage) || 0) : 0;
+        const totalG = dg + ng;
+        const totalM = dg * dw + ng * nw;
+
+        const parts = [];
+        if (e.night && ng > 0) parts.push(`야 ${fmtGongsu(ng)}${e.night.site ? "·" + e.night.site : ""}`);
+        if (e.day && dg > 0) parts.push(`주 ${fmtGongsu(dg)}${e.day.site ? "·" + e.day.site : ""}`);
+        if (!parts.length) parts.push("휴무");
+        const memos = [e.night && e.night.memo, e.day && e.day.memo].filter(Boolean);
+        if (memos.length) parts.push(memos.join(" / "));
+
+        return `
+          <div class="log-row" data-key="${e.dateKey}">
+            <div class="row-left">
+              <div class="row-title">${d.getMonth()+1}/${d.getDate()} (${WEEKDAYS[d.getDay()]})</div>
+              <div class="row-sub">${escapeHtml(parts.join("  |  "))}</div>
+            </div>
+            <div class="row-right">
+              <div class="row-gongsu">${totalG === 0 ? "휴무" : fmtGongsu(totalG) + " 공수"}</div>
+              <div class="row-money">${totalG === 0 ? "-" : fmtWon(totalM)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".log-row").forEach(el => {
+        el.addEventListener("click", () => openEntryModal(el.dataset.key));
+      });
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  // Entry Modal
+  function openEntryModal(dateKey) {
+    editingDateKey = dateKey;
+    const d = parseDateKey(dateKey);
+    document.getElementById("entryDateTitle").textContent =
+      `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;
+
+    const existing = getEntry(dateKey);
+    hadExistingOnOpen = !!existing;
+    nightTouched = !!(existing && existing.night);
+    dayTouched = !!(existing && existing.day);
+    const firstPreset = (settings.wagePresets && settings.wagePresets.length > 0) ? settings.wagePresets[0] : "";
+    draftEntry = {
+      night: existing && existing.night ? { ...existing.night } : { gongsu: existing ? 0 : 1, wage: firstPreset, site: settings.defaultSite || "", memo: "" },
+      day: existing && existing.day ? { ...existing.day } : { gongsu: 0, wage: firstPreset, site: settings.defaultSite || "", memo: "" }
+    };
+
+    activeShift = (existing && existing.day && !existing.night) ? "day" : "night";
+    loadShiftIntoForm();
+    document.getElementById("deleteEntryBtn").style.display = existing ? "inline-flex" : "none";
+    document.getElementById("entryBackdrop").classList.add("open");
+  }
+
+  function saveFormToDraftShift() {
+    draftEntry[activeShift] = {
+      gongsu: Number(document.getElementById("entryGongsu").value) || 0,
+      wage: Number(document.getElementById("entryWage").value) || 0,
+      site: document.getElementById("entrySite").value.trim(),
+      memo: document.getElementById("entryMemo").value.trim()
+    };
+  }
+
+  function loadShiftIntoForm() {
+    document.querySelectorAll(".shift-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.shift === activeShift);
+    });
+    const firstPreset = (settings.wagePresets && settings.wagePresets.length > 0) ? settings.wagePresets[0] : "";
+    const cur = draftEntry[activeShift] || { gongsu: 0, wage: firstPreset, site: settings.defaultSite || "", memo: "" };
+    document.getElementById("entryGongsu").value = cur.gongsu;
+    document.getElementById("entryWage").value = cur.wage;
+    document.getElementById("entrySite").value = cur.site || "";
+    document.getElementById("entryMemo").value = cur.memo || "";
+
+    renderWagePresets();
+    renderSiteColorPalette();
+    renderRecentSites();
+    document.getElementById("customGongsuWrap").style.display = "none";
+    syncPresetActive();
+    updateShiftTabLabels();
+    updateEntryPreview();
+  }
+
+  function updateShiftTabLabels() {
+    const dg = draftEntry.day ? (Number(draftEntry.day.gongsu) || 0) : 0;
+    const ng = draftEntry.night ? (Number(draftEntry.night.gongsu) || 0) : 0;
+    document.getElementById("shiftTabDay").textContent = dg > 0 ? `☀️ 주간 (${fmtGongsu(dg)})` : "☀️ 주간";
+    document.getElementById("shiftTabNight").textContent = ng > 0 ? `🌙 야간 (${fmtGongsu(ng)})` : "🌙 야간";
+  }
+
+  function fmtShortWage(w) {
+    const n = Number(w) || 0;
+    if (n >= 10000 && n % 10000 === 0) return (n / 10000) + "만";
+    if (n >= 10000 && n % 1000 === 0) return (n / 10000).toFixed(1) + "만";
+    return n.toLocaleString("ko-KR") + "원";
+  }
+
+  function getCombinedWagePresets() {
+    const list = [];
+    (settings.wagePresets || []).forEach(w => {
+      const n = Number(w) || 0;
+      if (n > 0 && !list.includes(n)) list.push(n);
+    });
+    return list;
+  }
+
+  function renderWagePresets() {
+    const wrap = document.getElementById("wagePresetButtons");
+    const list = getCombinedWagePresets();
+    const curVal = Number(document.getElementById("entryWage").value) || 0;
+    wrap.innerHTML = list.map(w =>
+      `<button type="button" class="chip wage-btn ${w === curVal ? "active" : ""}" data-wage="${w}" style="padding:7px 12px;font-family:var(--font-mono);font-size:13px;font-weight:700;">${fmtShortWage(w)}</button>`
+    ).join("");
+    wrap.querySelectorAll(".wage-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("entryWage").value = btn.dataset.wage;
+        syncWageBtnActive();
+        updateEntryPreview();
+      });
+    });
+  }
+
+  function syncWageBtnActive() {
+    const curVal = Number(document.getElementById("entryWage").value) || 0;
+    document.querySelectorAll(".wage-btn").forEach(btn => {
+      btn.classList.toggle("active", Number(btn.dataset.wage) === curVal);
+    });
+  }
+
+  function closeEntryModal() {
+    document.getElementById("entryBackdrop").classList.remove("open");
+  }
+
+  function syncPresetActive() {
+    const val = Number(document.getElementById("entryGongsu").value);
+    const presets = [0, 0.5, 1, 1.5, 2];
+    const isPreset = presets.includes(val);
+    document.querySelectorAll(".preset-btn[data-val]").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.val) === val);
+    });
+    const plusBtn = document.getElementById("toggleCustomGongsuBtn");
+    const customWrap = document.getElementById("customGongsuWrap");
+    if (!isPreset && !Number.isNaN(val) && val > 0) {
+      plusBtn.classList.add("active");
+      plusBtn.textContent = fmtGongsu(val);
+      customWrap.style.display = "block";
+    } else {
+      plusBtn.classList.remove("active");
+      plusBtn.textContent = "+";
+    }
+  }
+
+  function updateEntryPreview() {
+    saveFormToDraftShift();
+    updateShiftTabLabels();
+    const d = draftEntry.day || { gongsu: 0, wage: 0 };
+    const n = draftEntry.night || { gongsu: 0, wage: 0 };
+    const dm = (Number(d.gongsu) || 0) * (Number(d.wage) || 0);
+    const nm = (Number(n.gongsu) || 0) * (Number(n.wage) || 0);
+    document.getElementById("entryPreviewMoney").textContent = fmtWon(dm + nm);
+    const splitEl = document.getElementById("entryPreviewSplit");
+    if (dm > 0 && nm > 0) {
+      splitEl.textContent = `야간 ${fmtWon(nm)} + 주간 ${fmtWon(dm)}`;
+    } else if (nm > 0) {
+      splitEl.textContent = `야간 ${fmtWon(nm)}`;
+    } else if (dm > 0) {
+      splitEl.textContent = `주간 ${fmtWon(dm)}`;
+    } else {
+      splitEl.textContent = "";
+    }
+  }
+
+  let pendingSiteColor = "";
+
+  function renderSiteColorPalette() {
+    const wrap = document.getElementById("siteColorPalette");
+    const siteName = document.getElementById("entrySite").value.trim();
+    const savedColor = siteName && settings.siteColors ? (settings.siteColors[siteName] || "") : "";
+    const activeColor = siteName ? (savedColor || pendingSiteColor) : pendingSiteColor;
+
+    wrap.innerHTML = SITE_COLORS.map(c => {
+      const isSelected = activeColor === c.id;
+      const border = isSelected ? "2px solid var(--text)" : "1px solid var(--line-strong)";
+      const scale = isSelected ? "transform:scale(1.18);" : "";
+      return `<button type="button" class="site-color-dot" data-cid="${c.id}" title="${c.label}" style="width:15px;height:15px;border-radius:50%;background:${c.dot};border:${border};padding:0;cursor:pointer;${scale}"></button>`;
+    }).join("");
+
+    wrap.querySelectorAll(".site-color-dot").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = btn.dataset.cid;
+        pendingSiteColor = cid;
+        const curSite = document.getElementById("entrySite").value.trim();
+        if (curSite) {
+          const nextColors = { ...(settings.siteColors || {}) };
+          if (cid) nextColors[curSite] = cid;
+          else delete nextColors[curSite];
+          saveSettings({ ...settings, siteColors: nextColors });
+          renderRecentSites();
+        }
+        renderSiteColorPalette();
+      });
+    });
+  }
+
+  function renderRecentSites() {
+    const wrap = document.getElementById("recentSitesChips");
+    const sites = settings.recentSites || [];
+    if (!sites.length) {
+      wrap.innerHTML = "";
+      return;
+    }
+    wrap.innerHTML = sites.map(s => {
+      const cCss = getSiteColorCss(s);
+      const style = cCss ? `style="color:${cCss};font-weight:700;"` : "";
+      return `<button type="button" class="chip" ${style}>${escapeHtml(s)}</button>`;
+    }).join("");
+    wrap.querySelectorAll(".chip").forEach(c => {
+      c.addEventListener("click", () => {
+        document.getElementById("entrySite").value = c.textContent;
+        markActiveShiftTouched();
+        renderSiteColorPalette();
+      });
+    });
+  }
+
+  function saveCurrentEntry() {
+    if (!editingDateKey) return;
+    saveFormToDraftShift();
+    const d = draftEntry.day;
+    const n = draftEntry.night;
+
+    const cleanShift = s => {
+      if (!s) return null;
+      const g = Number(s.gongsu) || 0;
+      if (g <= 0 && !s.site && !s.memo) return null;
+      return { gongsu: g, wage: Number(s.wage) || 0, site: s.site, memo: s.memo };
+    };
+
+    const dayClean = cleanShift(d);
+    const nightClean = cleanShift(n);
+
+    // 휴무(0공수)만 명시적으로 저장하려는 경우 day에 0공수로 남김
+    const finalDay = dayClean || (!nightClean ? { gongsu: 0, wage: Number(d?.wage) || 0, site: d?.site || "", memo: d?.memo || "" } : null);
+
+    setEntry(editingDateKey, { day: finalDay, night: nightClean });
+
+    const newSites = [finalDay?.site, nightClean?.site].filter(Boolean);
+    if (newSites.length) {
+      let nextRecent = [...(settings.recentSites || [])];
+      const nextColors = { ...(settings.siteColors || {}) };
+      newSites.forEach(s => {
+        nextRecent = [s, ...nextRecent.filter(x => x !== s)];
+        if (pendingSiteColor && !nextColors[s]) {
+          nextColors[s] = pendingSiteColor;
+        }
+      });
+      saveSettings({ ...settings, recentSites: nextRecent.slice(0, 6), siteColors: nextColors });
+    }
+    pendingSiteColor = "";
+
+    closeEntryModal();
+    render();
+    showToast("저장했어요");
+  }
+
+  function moveEntryDay(delta) {
+    if (!editingDateKey) return;
+    const d = parseDateKey(editingDateKey);
+    d.setDate(d.getDate() + delta);
+    openEntryModal(toDateKey(d));
+  }
+
+  // Settings Modal
+  function openSettingsModal() {
+    document.getElementById("setStartDay").value = String(settings.startDay);
+    document.getElementById("setTaxRate").value = settings.taxRate;
+    document.getElementById("setDefaultSite").value = settings.defaultSite || "";
+    renderSettingWageChips();
+    syncTaxChips();
+    document.getElementById("settingsBackdrop").classList.add("open");
+  }
+
+  function renderSettingWageChips() {
+    const wrap = document.getElementById("settingWageChips");
+    const presets = settings.wagePresets || [];
+    if (!presets.length) {
+      wrap.innerHTML = `<span style="font-size:12px;color:var(--text-3);">등록된 단가 버튼이 없어요. 위 칸에 금액을 적고 + 추가를 눌러보세요.</span>`;
+      return;
+    }
+    wrap.innerHTML = presets.map(w =>
+      `<button type="button" class="chip remove-wage-chip" data-wage="${w}" style="font-family:var(--font-mono);">${Number(w).toLocaleString("ko-KR")}원 ✕</button>`
+    ).join("");
+    wrap.querySelectorAll(".remove-wage-chip").forEach(c => {
+      c.addEventListener("click", () => {
+        const target = Number(c.dataset.wage);
+        saveSettings({
+          ...settings,
+          wagePresets: (settings.wagePresets || []).filter(x => Number(x) !== target)
+        });
+        renderSettingWageChips();
+      });
+    });
+  }
+
+  function syncTaxChips() {
+    const t = Number(document.getElementById("setTaxRate").value);
+    document.querySelectorAll(".tax-chip").forEach(c => {
+      c.classList.toggle("active", Number(c.dataset.tax) === t);
+    });
+  }
+
+  function copyReport() {
+    const { start, end } = getPeriodRange(viewYear, viewMonth, settings.startDay);
+    const entries = getEntriesInRange(start, end);
+    if (!entries.length) {
+      showToast("복사할 공수 내역이 없어요");
+      return;
+    }
+
+    let totalG = 0, dayG = 0, nightG = 0, totalM = 0, days = 0;
+    const lines = [`[${viewYear}년 ${viewMonth}월 공수 정산]`];
+    entries.forEach(e => {
+      const d = e.date;
+      const label = `${pad(d.getMonth()+1)}/${pad(d.getDate())}(${WEEKDAYS[d.getDay()]})`;
+      const dg = e.day ? (Number(e.day.gongsu) || 0) : 0;
+      const dw = e.day ? (Number(e.day.wage) || 0) : 0;
+      const ng = e.night ? (Number(e.night.gongsu) || 0) : 0;
+      const nw = e.night ? (Number(e.night.wage) || 0) : 0;
+
+      if (dg === 0 && ng === 0) {
+        const site = e.day?.site ? ` ${e.day.site}` : "";
+        const memo = e.day?.memo ? ` (${e.day.memo})` : "";
+        lines.push(`${label}${site} 휴무${memo}`);
+      } else {
+        days += 1;
+        if (ng > 0) {
+          nightG += ng;
+          totalG += ng;
+          totalM += ng * nw;
+          const site = e.night.site ? ` ${e.night.site}` : "";
+          const memo = e.night.memo ? ` (${e.night.memo})` : "";
+          lines.push(`${label} [야간]${site} ${fmtGongsu(ng)}공수 · ${fmtWon(ng * nw)}${memo}`);
+        }
+        if (dg > 0) {
+          dayG += dg;
+          totalG += dg;
+          totalM += dg * dw;
+          const site = e.day.site ? ` ${e.day.site}` : "";
+          const memo = e.day.memo ? ` (${e.day.memo})` : "";
+          lines.push(`${label} [주간]${site} ${fmtGongsu(dg)}공수 · ${fmtWon(dg * dw)}${memo}`);
+        }
+      }
+    });
+
+    lines.push("----------------");
+    const splitInfo = nightG > 0 ? ` (야간 ${fmtGongsu(nightG)} / 주간 ${fmtGongsu(dayG)})` : "";
+    lines.push(`총 ${days}일 / ${fmtGongsu(totalG)}공수${splitInfo} / 세전 ${fmtWon(totalM)}`);
+    const taxRate = Number(settings.taxRate) || 0;
+    if (taxRate > 0) {
+      lines.push(`실수령(${taxRate}% 공제): ${fmtWon(totalM * (1 - taxRate / 100))}`);
+    }
+
+    const text = lines.join("\n");
+    const ta = document.getElementById("reportTextArea");
+    ta.value = text;
+    document.getElementById("reportBackdrop").classList.add("open");
+  }
+
+  // Event Listeners
+  document.getElementById("prevMonth").addEventListener("click", () => {
+    viewMonth -= 1;
+    if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; }
+    render();
+  });
+  document.getElementById("nextMonth").addEventListener("click", () => {
+    viewMonth += 1;
+    if (viewMonth > 12) { viewMonth = 1; viewYear += 1; }
+    render();
+  });
+  document.getElementById("todayBtn").addEventListener("click", () => {
+    const t = new Date();
+    viewYear = t.getFullYear();
+    viewMonth = t.getMonth() + 1;
+    render();
+  });
+
+  document.getElementById("addTodayBtn").addEventListener("click", () => {
+    openEntryModal(toDateKey(new Date()));
+  });
+  document.getElementById("copyReportBtn").addEventListener("click", copyReport);
+  document.getElementById("closeReportBtn").addEventListener("click", () => {
+    document.getElementById("reportBackdrop").classList.remove("open");
+  });
+  document.getElementById("reportBackdrop").addEventListener("click", e => {
+    if (e.target.id === "reportBackdrop") document.getElementById("reportBackdrop").classList.remove("open");
+  });
+  document.getElementById("selectReportBtn").addEventListener("click", () => {
+    const ta = document.getElementById("reportTextArea");
+    ta.focus();
+    ta.select();
+    try { document.execCommand("copy"); showToast("선택 및 복사 완료"); } catch {}
+  });
+
+  document.querySelectorAll(".tab-btn:not(.shift-tab)").forEach(b => {
+    b.addEventListener("click", () => {
+      activeTab = b.dataset.tab;
+      document.querySelectorAll(".tab-btn:not(.shift-tab)").forEach(x => x.classList.toggle("active", x === b));
+      render();
+    });
+  });
+
+  document.querySelectorAll(".shift-tab").forEach(b => {
+    b.addEventListener("click", () => {
+      saveFormToDraftShift();
+      const nextShift = b.dataset.shift;
+      if (nextShift === activeShift) return;
+      if (nextShift === "day") {
+        if (!nightTouched && !hadExistingOnOpen && draftEntry.night && Number(draftEntry.night.gongsu) === 1 && !draftEntry.night.site && !draftEntry.night.memo) {
+          draftEntry.night.gongsu = 0;
+        }
+        if (!dayTouched && draftEntry.day && Number(draftEntry.day.gongsu) === 0) {
+          draftEntry.day.gongsu = 1;
+          dayTouched = true;
+        }
+      } else if (nextShift === "night") {
+        if (!dayTouched && !hadExistingOnOpen && draftEntry.day && Number(draftEntry.day.gongsu) === 1 && !draftEntry.day.site && !draftEntry.day.memo) {
+          draftEntry.day.gongsu = 0;
+        }
+        if (!nightTouched && draftEntry.night && Number(draftEntry.night.gongsu) === 0) {
+          draftEntry.night.gongsu = 1;
+          nightTouched = true;
+        }
+      }
+      activeShift = nextShift;
+      loadShiftIntoForm();
+    });
+  });
+
+  function markActiveShiftTouched() {
+    if (activeShift === "night") nightTouched = true;
+    else dayTouched = true;
+  }
+
+  // Entry events
+  document.getElementById("toggleSummaryBtn").addEventListener("click", () => {
+    const sumEl = document.getElementById("summarySection");
+    const detailEl = document.getElementById("detailSummaryCol");
+    const isHidden = sumEl.style.display === "none";
+    sumEl.style.display = isHidden ? "" : "none";
+    detailEl.style.display = isHidden ? "" : "none";
+    document.getElementById("toggleSummaryBtn").textContent = isHidden ? "▲ 정산 합계 접기" : "📊 정산 합계 보기";
+  });
+  document.querySelectorAll(".preset-btn[data-val]").forEach(b => {
+    b.addEventListener("click", () => {
+      markActiveShiftTouched();
+      document.getElementById("entryGongsu").value = b.dataset.val;
+      document.getElementById("customGongsuWrap").style.display = "none";
+      syncPresetActive();
+      updateEntryPreview();
+    });
+  });
+  document.getElementById("toggleCustomGongsuBtn").addEventListener("click", () => {
+    const wrap = document.getElementById("customGongsuWrap");
+    const isOpen = wrap.style.display === "block";
+    wrap.style.display = isOpen ? "none" : "block";
+    if (!isOpen) {
+      const input = document.getElementById("entryGongsu");
+      input.focus();
+      input.select();
+    }
+  });
+  document.getElementById("entryGongsu").addEventListener("input", () => {
+    markActiveShiftTouched();
+    syncPresetActive();
+    updateEntryPreview();
+  });
+  document.getElementById("entryWage").addEventListener("input", () => {
+    markActiveShiftTouched();
+    syncWageBtnActive();
+    updateEntryPreview();
+  });
+  document.getElementById("entrySite").addEventListener("input", () => {
+    markActiveShiftTouched();
+    renderSiteColorPalette();
+  });
+  document.getElementById("entryMemo").addEventListener("input", markActiveShiftTouched);
+  document.getElementById("addWagePresetBtn").addEventListener("click", () => {
+    const val = Number(document.getElementById("entryWage").value);
+    if (!val || val <= 0) {
+      showToast("저장할 단가를 먼저 입력해 주세요");
+      return;
+    }
+    const existing = settings.wagePresets || [];
+    if (!existing.includes(val)) {
+      saveSettings({ ...settings, wagePresets: [...existing, val] });
+      renderWagePresets();
+      showToast(`${fmtShortWage(val)} 단가 버튼을 저장했어요`);
+    } else {
+      showToast("이미 버튼에 있는 단가예요");
+    }
+  });
+  document.getElementById("saveEntryBtn").addEventListener("click", saveCurrentEntry);
+  document.getElementById("deleteEntryBtn").addEventListener("click", () => {
+    if (!editingDateKey) return;
+    removeEntry(editingDateKey);
+    closeEntryModal();
+    render();
+    showToast("삭제했어요");
+  });
+  document.getElementById("closeEntryBtn").addEventListener("click", closeEntryModal);
+  document.getElementById("prevDayBtn").addEventListener("click", () => moveEntryDay(-1));
+  document.getElementById("nextDayBtn").addEventListener("click", () => moveEntryDay(1));
+  document.getElementById("entryBackdrop").addEventListener("click", e => {
+    if (e.target.id === "entryBackdrop") closeEntryModal();
+  });
+
+  // Settings events
+  document.getElementById("settingsBtn").addEventListener("click", openSettingsModal);
+  document.getElementById("quickSettingsBtn").addEventListener("click", openSettingsModal);
+  document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+    document.getElementById("settingsBackdrop").classList.remove("open");
+  });
+  document.getElementById("settingsBackdrop").addEventListener("click", e => {
+    if (e.target.id === "settingsBackdrop") document.getElementById("settingsBackdrop").classList.remove("open");
+  });
+  document.querySelectorAll(".tax-chip").forEach(c => {
+    c.addEventListener("click", () => {
+      document.getElementById("setTaxRate").value = c.dataset.tax;
+      syncTaxChips();
+    });
+  });
+  document.getElementById("addSettingWageBtn").addEventListener("click", () => {
+    const input = document.getElementById("newSettingWageInput");
+    const val = Number(input.value);
+    if (!val || val <= 0) {
+      showToast("단가 금액을 입력해 주세요");
+      return;
+    }
+    const existing = settings.wagePresets || [];
+    if (!existing.includes(val)) {
+      saveSettings({ ...settings, wagePresets: [...existing, val] });
+      renderSettingWageChips();
+    }
+    input.value = "";
+  });
+  document.getElementById("setTaxRate").addEventListener("input", syncTaxChips);
+  document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+    const next = {
+      ...settings,
+      startDay: Number(document.getElementById("setStartDay").value) || 1,
+      taxRate: Number(document.getElementById("setTaxRate").value) || 0,
+      defaultSite: document.getElementById("setDefaultSite").value.trim()
+    };
+    saveSettings(next);
+    document.getElementById("settingsBackdrop").classList.remove("open");
+    render();
+    showToast("설정을 저장했어요");
+  });
+
+  render();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
