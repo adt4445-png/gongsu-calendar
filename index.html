@@ -853,6 +853,22 @@
     <div class="action-row">
       <button type="button" class="btn btn-primary" id="saveSettingsBtn">설정 저장</button>
     </div>
+
+    <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
+      <div class="field-label"><span>📦 데이터 내보내기 · 가져오기</span><span>피클 ↔ 웹앱 공유</span></div>
+      <div class="action-row" style="margin-top:6px;margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary" id="exportJsonFileBtn">💾 파일로 내보내기</button>
+        <button type="button" class="btn btn-secondary" id="exportTextBtn">📋 코드 복사</button>
+      </div>
+      <div class="action-row" style="margin-top:0;margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary" id="importJsonFileBtn">📂 파일에서 가져오기</button>
+        <input type="file" id="importJsonFileInput" accept=".json,application/json,text/plain" style="display:none;">
+      </div>
+      <textarea class="input mono" id="backupCodeArea" rows="3" placeholder="백업 코드를 붙여넣거나 [코드 복사]를 누르세요" style="font-size:12px;line-height:1.4;resize:vertical;user-select:text;-webkit-user-select:text;"></textarea>
+      <div class="action-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary" id="applyImportTextBtn">붙여넣은 코드 가져오기</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1796,6 +1812,109 @@
     document.getElementById("settingsBackdrop").classList.remove("open");
     render();
     showToast("설정을 저장했어요");
+  });
+
+  function buildBackupPayload() {
+    const entries = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(ENTRY_PREFIX)) {
+        const dateKey = k.slice(ENTRY_PREFIX.length);
+        try {
+          const val = JSON.parse(localStorage.getItem(k));
+          if (val) entries[dateKey] = val;
+        } catch (e) {}
+      }
+    }
+    return {
+      app: "gongsu-calendar",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: loadSettings(),
+      entries
+    };
+  }
+
+  function applyBackupPayload(rawText) {
+    let parsed;
+    try {
+      parsed = JSON.parse((rawText || "").trim());
+    } catch (e) {
+      showToast("백업 코드 형식이 올바르지 않아요");
+      return;
+    }
+    if (!parsed || typeof parsed !== "object" || (!parsed.entries && !parsed.settings)) {
+      showToast("공수 달력 백업 데이터가 아니에요");
+      return;
+    }
+    let count = 0;
+    if (parsed.settings && typeof parsed.settings === "object") {
+      saveSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
+    }
+    if (parsed.entries && typeof parsed.entries === "object") {
+      Object.entries(parsed.entries).forEach(([dateKey, val]) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey) && val && typeof val === "object") {
+          setEntry(dateKey, normalizeEntry(val));
+          count++;
+        }
+      });
+    }
+    document.getElementById("backupCodeArea").value = "";
+    document.getElementById("settingsBackdrop").classList.remove("open");
+    render();
+    showToast(`공수 기록 ${count}일치를 가져왔어요!`);
+  }
+
+  document.getElementById("exportJsonFileBtn").addEventListener("click", () => {
+    const payload = buildBackupPayload();
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const d = new Date();
+    const fname = `공수달력-백업-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+    const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("백업 파일을 내보냈어요");
+  });
+
+  document.getElementById("exportTextBtn").addEventListener("click", () => {
+    const jsonStr = JSON.stringify(buildBackupPayload());
+    const area = document.getElementById("backupCodeArea");
+    area.value = jsonStr;
+    area.focus();
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (e) {}
+    showToast(copied ? "백업 코드를 복사했어요!" : "아래 칸을 길게 눌러 복사해 주세요");
+  });
+
+  document.getElementById("importJsonFileBtn").addEventListener("click", () => {
+    document.getElementById("importJsonFileInput").click();
+  });
+
+  document.getElementById("importJsonFileInput").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      applyBackupPayload(ev.target.result);
+      e.target.value = "";
+    };
+    reader.readAsText(file, "utf-8");
+  });
+
+  document.getElementById("applyImportTextBtn").addEventListener("click", () => {
+    const raw = document.getElementById("backupCodeArea").value;
+    if (!raw.trim()) {
+      showToast("먼저 백업 코드를 붙여넣어 주세요");
+      return;
+    }
+    applyBackupPayload(raw);
   });
 
   render();
