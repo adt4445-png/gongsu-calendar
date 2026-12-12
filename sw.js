@@ -1,6 +1,6 @@
 /* 공수 달력 service worker - offline shell only.
    App data lives in localStorage on the device; nothing is sent anywhere. */
-const CACHE = "gongsu-calendar-v2";
+const CACHE = "gongsu-calendar-v3";
 const ASSETS = [
   "./",
   "./index.html",
