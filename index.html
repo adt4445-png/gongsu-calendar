@@ -1911,19 +1911,11 @@
 
   async function shareToPickle() {
     const payload = buildBackupPayload();
-    const jsonStr = JSON.stringify(payload, null, 2);
+    const jsonStr = JSON.stringify(payload);
     const d = new Date();
     const fname = `공수달력-백업-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
     if (navigator.share) {
       try {
-        if (typeof File !== "undefined") {
-          const file = new File([jsonStr], fname, { type: "application/json" });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ title: "공수 달력 백업", files: [file] });
-            showToast("공유를 완료했어요");
-            return;
-          }
-        }
         await navigator.share({ title: "공수 달력 백업", text: jsonStr });
         showToast("공유를 완료했어요");
         return;
@@ -1931,7 +1923,7 @@
         if (err && err.name === "AbortError") return;
       }
     }
-    const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
