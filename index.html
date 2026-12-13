@@ -1286,6 +1286,39 @@
     }[m]));
   }
 
+  let modalPushed = false;
+  function pushModalState() {
+    if (modalPushed) return;
+    try {
+      history.pushState({ gongsuModal: 1 }, "");
+      modalPushed = true;
+    } catch (_) {}
+  }
+  function popModalState() {
+    if (!modalPushed) return;
+    modalPushed = false;
+    try { history.back(); } catch (_) {}
+  }
+  window.addEventListener("popstate", () => {
+    const entry = document.getElementById("entryBackdrop");
+    const settingsEl = document.getElementById("settingsBackdrop");
+    const report = document.getElementById("reportBackdrop");
+    if (entry.classList.contains("open")) {
+      modalPushed = false;
+      entry.classList.remove("open");
+      return;
+    }
+    if (settingsEl.classList.contains("open")) {
+      modalPushed = false;
+      settingsEl.classList.remove("open");
+      return;
+    }
+    if (report.classList.contains("open")) {
+      modalPushed = false;
+      report.classList.remove("open");
+    }
+  });
+
   // Entry Modal
   function openEntryModal(dateKey) {
     editingDateKey = dateKey;
@@ -1307,6 +1340,7 @@
     loadShiftIntoForm();
     document.getElementById("deleteEntryBtn").style.display = existing ? "inline-flex" : "none";
     document.getElementById("entryBackdrop").classList.add("open");
+    pushModalState();
   }
 
   function saveFormToDraftShift() {
@@ -1386,6 +1420,7 @@
 
   function closeEntryModal() {
     document.getElementById("entryBackdrop").classList.remove("open");
+    popModalState();
   }
 
   function syncPresetActive() {
@@ -1535,6 +1570,11 @@
     renderSettingWageChips();
     syncTaxChips();
     document.getElementById("settingsBackdrop").classList.add("open");
+    pushModalState();
+  }
+  function closeSettingsModal() {
+    document.getElementById("settingsBackdrop").classList.remove("open");
+    popModalState();
   }
 
   function renderSettingWageChips() {
@@ -1621,6 +1661,11 @@
     const ta = document.getElementById("reportTextArea");
     ta.value = text;
     document.getElementById("reportBackdrop").classList.add("open");
+    pushModalState();
+  }
+  function closeReportModal() {
+    document.getElementById("reportBackdrop").classList.remove("open");
+    popModalState();
   }
 
   // Event Listeners
@@ -1645,11 +1690,9 @@
     openEntryModal(toDateKey(new Date()));
   });
   document.getElementById("copyReportBtn").addEventListener("click", copyReport);
-  document.getElementById("closeReportBtn").addEventListener("click", () => {
-    document.getElementById("reportBackdrop").classList.remove("open");
-  });
+  document.getElementById("closeReportBtn").addEventListener("click", closeReportModal);
   document.getElementById("reportBackdrop").addEventListener("click", e => {
-    if (e.target.id === "reportBackdrop") document.getElementById("reportBackdrop").classList.remove("open");
+    if (e.target.id === "reportBackdrop") closeReportModal();
   });
   document.getElementById("selectReportBtn").addEventListener("click", () => {
     const ta = document.getElementById("reportTextArea");
@@ -1774,11 +1817,9 @@
   // Settings events
   document.getElementById("settingsBtn").addEventListener("click", openSettingsModal);
   document.getElementById("quickSettingsBtn").addEventListener("click", openSettingsModal);
-  document.getElementById("closeSettingsBtn").addEventListener("click", () => {
-    document.getElementById("settingsBackdrop").classList.remove("open");
-  });
+  document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsModal);
   document.getElementById("settingsBackdrop").addEventListener("click", e => {
-    if (e.target.id === "settingsBackdrop") document.getElementById("settingsBackdrop").classList.remove("open");
+    if (e.target.id === "settingsBackdrop") closeSettingsModal();
   });
   document.querySelectorAll(".tax-chip").forEach(c => {
     c.addEventListener("click", () => {
@@ -1809,7 +1850,7 @@
       defaultSite: document.getElementById("setDefaultSite").value.trim()
     };
     saveSettings(next);
-    document.getElementById("settingsBackdrop").classList.remove("open");
+    closeSettingsModal();
     render();
     showToast("설정을 저장했어요");
   });
@@ -1860,7 +1901,7 @@
       });
     }
     document.getElementById("backupCodeArea").value = "";
-    document.getElementById("settingsBackdrop").classList.remove("open");
+    closeSettingsModal();
     render();
     showToast(`공수 기록 ${count}일치를 가져왔어요!`);
   }
