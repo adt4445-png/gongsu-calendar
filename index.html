@@ -857,6 +857,9 @@
     <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line);">
       <div class="field-label"><span>📦 데이터 내보내기 · 가져오기</span><span>피클 ↔ 웹앱 공유</span></div>
       <div class="action-row" style="margin-top:6px;margin-bottom:8px;">
+        <button type="button" class="btn btn-secondary" id="sharePickleModalBtn">📤 피클 앱으로 공유</button>
+      </div>
+      <div class="action-row" style="margin-top:0;margin-bottom:8px;">
         <button type="button" class="btn btn-secondary" id="exportJsonFileBtn">💾 파일로 내보내기</button>
         <button type="button" class="btn btn-secondary" id="exportTextBtn">📋 코드 복사</button>
       </div>
@@ -1905,6 +1908,42 @@
     render();
     showToast(`공수 기록 ${count}일치를 가져왔어요!`);
   }
+
+  async function shareToPickle() {
+    const payload = buildBackupPayload();
+    const jsonStr = JSON.stringify(payload, null, 2);
+    const d = new Date();
+    const fname = `공수달력-백업-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+    if (navigator.share) {
+      try {
+        if (typeof File !== "undefined") {
+          const file = new File([jsonStr], fname, { type: "application/json" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: "공수 달력 백업", files: [file] });
+            showToast("공유를 완료했어요");
+            return;
+          }
+        }
+        await navigator.share({ title: "공수 달력 백업", text: jsonStr });
+        showToast("공유를 완료했어요");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("공유 창이 지원되지 않아 백업 파일로 저장했어요");
+  }
+
+  document.getElementById("sharePickleModalBtn").addEventListener("click", shareToPickle);
 
   document.getElementById("exportJsonFileBtn").addEventListener("click", () => {
     const payload = buildBackupPayload();
