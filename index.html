@@ -209,15 +209,16 @@
     font-size: 16px;
     font-weight: 800;
     letter-spacing: -0.01em;
+    color: var(--custom-stat-color, var(--text));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .stat-v.accent { color: var(--accent); }
+  .stat-v.accent { color: var(--custom-stat-accent-color, var(--accent)); }
   .stat-sub {
     font-size: 11px;
     font-weight: 600;
-    color: var(--text-2);
+    color: var(--custom-stat-sub-color, var(--text-2));
     margin-top: 2px;
   }
 
@@ -282,6 +283,7 @@
     font-size: 12px;
     font-weight: 500;
     line-height: 1;
+    color: var(--custom-daynum-color, inherit);
   }
   .day-cell.sun .day-num { color: var(--red); }
   .day-cell.sat .day-num { color: var(--blue); }
@@ -295,14 +297,14 @@
     line-height: 1.15;
     max-width: 100%;
   }
-  .g-full { background: var(--green-soft); color: var(--green); }
-  .g-over { background: var(--accent-soft); color: var(--accent-text); }
-  .g-max  { background: var(--amber-soft); color: var(--amber); }
-  .g-half { background: var(--blue-soft); color: var(--blue); }
-  .g-night { background: rgba(168, 85, 247, 0.14); color: #9333ea; }
+  .g-full { background: var(--green-soft); color: var(--custom-day-full-color, var(--green)); }
+  .g-over { background: var(--accent-soft); color: var(--custom-day-over-color, var(--accent-text)); }
+  .g-max  { background: var(--amber-soft); color: var(--custom-day-over-color, var(--amber)); }
+  .g-half { background: var(--blue-soft); color: var(--custom-day-half-color, var(--blue)); }
+  .g-night { background: rgba(168, 85, 247, 0.14); color: var(--custom-night-color, #9333ea); }
   .g-off  { background: var(--gray-soft); color: var(--text-3); border: 1px solid var(--line-strong); }
   @media (prefers-color-scheme: dark) {
-    .g-night { background: rgba(217, 70, 239, 0.22); color: #e879f9; text-shadow: 0 0 8px rgba(232, 121, 249, 0.4); }
+    .g-night { background: rgba(217, 70, 239, 0.22); color: var(--custom-night-color, #e879f9); text-shadow: 0 0 8px rgba(232, 121, 249, 0.4); }
   }
   .badge-stack {
     display: flex;
@@ -319,7 +321,7 @@
   .site-tag {
     font-size: 10px;
     font-weight: 500;
-    color: #2f3440;
+    color: var(--custom-site-color, #2f3440);
     opacity: 1;
     max-width: 100%;
     white-space: nowrap;
@@ -328,7 +330,7 @@
     line-height: 1.15;
   }
   @media (prefers-color-scheme: dark) {
-    .site-tag { color: #f1f5f9; }
+    .site-tag { color: var(--custom-site-color, #f1f5f9); }
   }
 
   .memo-dot {
@@ -637,6 +639,73 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+  .color-setting-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .color-setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .color-setting-label {
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 82px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .color-setting-sample {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .color-setting-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .color-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .color-swatch.active {
+    border-color: var(--text);
+    transform: scale(1.1);
+  }
+  .color-picker-input {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .color-reset-btn {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text-2);
+    cursor: pointer;
+  }
 </style>
 <meta name="description" content="공수(일당) 기록과 월 정산을 관리하는 달력 앱">
 <meta name="mobile-web-app-capable" content="yes">
@@ -850,6 +919,14 @@
       <input type="text" class="input" id="setDefaultSite" placeholder="비워두면 직접 입력">
     </div>
 
+    <div class="field">
+      <div class="field-label">
+        <span>🎨 글씨 색 개별 설정</span>
+        <button type="button" class="color-reset-btn" id="resetAllTextColorsBtn">전체 기본색</button>
+      </div>
+      <div class="color-setting-list" id="textColorSettingsList"></div>
+    </div>
+
     <div class="action-row">
       <button type="button" class="btn btn-primary" id="saveSettingsBtn">설정 저장</button>
     </div>
@@ -905,8 +982,34 @@
     defaultSite: "",
     recentSites: [],
     wagePresets: [],
-    siteColors: {}
+    siteColors: {},
+    textColors: {}
   };
+
+  const TEXT_COLOR_ITEMS = [
+    { key: "night", label: "야간 공수", sample: "야 1.0", cssVar: "--custom-night-color", fallback: "#c026d3", swatches: ["#e879f9", "#c026d3", "#facc15", "#38bdf8", "#fb7185"] },
+    { key: "dayFull", label: "주간 1.0", sample: "주 1.0", cssVar: "--custom-day-full-color", fallback: "#15803d", swatches: ["#15803d", "#22c55e", "#0ea5e9", "#eab308", "#111827"] },
+    { key: "dayOver", label: "주간 1.5+", sample: "주 1.5", cssVar: "--custom-day-over-color", fallback: "#d9480f", swatches: ["#d9480f", "#f97316", "#eab308", "#ef4444", "#fbbf24"] },
+    { key: "dayHalf", label: "주간 0.5", sample: "주 0.5", cssVar: "--custom-day-half-color", fallback: "#1d4ed8", swatches: ["#1d4ed8", "#38bdf8", "#06b6d4", "#6366f1", "#94a3b8"] },
+    { key: "site", label: "현장명 (기본)", sample: "삼성현장", cssVar: "--custom-site-color", fallback: "#2f3440", swatches: ["#2f3440", "#0f172a", "#f8fafc", "#fbbf24", "#94a3b8"] },
+    { key: "dayNum", label: "날짜 숫자", sample: "17", cssVar: "--custom-daynum-color", fallback: "#181a1f", swatches: ["#181a1f", "#475569", "#f8fafc", "#fbbf24", "#e2e8f0"] },
+    { key: "stat", label: "합계 숫자", sample: "14.5공수", cssVar: "--custom-stat-color", fallback: "#181a1f", swatches: ["#181a1f", "#0f172a", "#f8fafc", "#fbbf24", "#22c55e"] },
+    { key: "statAccent", label: "예상 수령액", sample: "290만", cssVar: "--custom-stat-accent-color", fallback: "#d9480f", swatches: ["#d9480f", "#f59e0b", "#fbbf24", "#10b981", "#3b82f6"] },
+    { key: "statSub", label: "상단 보조글씨", sample: "14일 근무", cssVar: "--custom-stat-sub-color", fallback: "#5d6473", swatches: ["#5d6473", "#1e293b", "#cbd5e1", "#fcd34d", "#94a3b8"] }
+  ];
+
+  function applyTextColors() {
+    const tc = (settings && settings.textColors) || {};
+    const root = document.documentElement.style;
+    TEXT_COLOR_ITEMS.forEach(item => {
+      const val = tc[item.key];
+      if (val) {
+        root.setProperty(item.cssVar, val);
+      } else {
+        root.removeProperty(item.cssVar);
+      }
+    });
+  }
 
   const SITE_COLORS = [
     { id: "", label: "기본", light: "var(--text-2)", dark: "var(--text-2)", dot: "#9ca3af" },
@@ -1566,11 +1669,72 @@
   }
 
   // Settings Modal
+  function renderTextColorSettings() {
+    const wrap = document.getElementById("textColorSettingsList");
+    if (!wrap) return;
+    const tc = (settings && settings.textColors) || {};
+    wrap.innerHTML = TEXT_COLOR_ITEMS.map(item => {
+      const current = tc[item.key] || "";
+      const pickerVal = current || item.fallback;
+      const swatchBtns = item.swatches.map(hex =>
+        `<button type="button" class="color-swatch ${current.toLowerCase() === hex.toLowerCase() ? "active" : ""}" data-key="${item.key}" data-color="${hex}" style="background:${hex};" title="${hex}"></button>`
+      ).join("");
+      return `
+        <div class="color-setting-row">
+          <div class="color-setting-label">
+            <span>${item.label}</span>
+            <span class="color-setting-sample" style="color:${current || "var(--text-2)"};">${item.sample}</span>
+          </div>
+          <div class="color-setting-controls">
+            ${swatchBtns}
+            <input type="color" class="color-picker-input" data-key="${item.key}" value="${pickerVal}" title="직접 색 고르기">
+            <button type="button" class="color-reset-btn" data-reset-key="${item.key}">기본</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    wrap.querySelectorAll(".color-swatch").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.key;
+        const color = btn.dataset.color;
+        const nextTc = { ...(settings.textColors || {}), [key]: color };
+        saveSettings({ ...settings, textColors: nextTc });
+        applyTextColors();
+        renderTextColorSettings();
+      });
+    });
+
+    wrap.querySelectorAll(".color-picker-input").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const key = inp.dataset.key;
+        const nextTc = { ...(settings.textColors || {}), [key]: inp.value };
+        saveSettings({ ...settings, textColors: nextTc });
+        applyTextColors();
+      });
+      inp.addEventListener("change", () => {
+        renderTextColorSettings();
+      });
+    });
+
+    wrap.querySelectorAll(".color-reset-btn[data-reset-key]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.resetKey;
+        const nextTc = { ...(settings.textColors || {}) };
+        delete nextTc[key];
+        saveSettings({ ...settings, textColors: nextTc });
+        applyTextColors();
+        renderTextColorSettings();
+      });
+    });
+  }
+
   function openSettingsModal() {
     document.getElementById("setStartDay").value = String(settings.startDay);
     document.getElementById("setTaxRate").value = settings.taxRate;
     document.getElementById("setDefaultSite").value = settings.defaultSite || "";
     renderSettingWageChips();
+    renderTextColorSettings();
     syncTaxChips();
     document.getElementById("settingsBackdrop").classList.add("open");
     pushModalState();
@@ -1845,6 +2009,12 @@
     input.value = "";
   });
   document.getElementById("setTaxRate").addEventListener("input", syncTaxChips);
+  document.getElementById("resetAllTextColorsBtn").addEventListener("click", () => {
+    saveSettings({ ...settings, textColors: {} });
+    applyTextColors();
+    renderTextColorSettings();
+    showToast("글씨 색을 전부 기본색으로 돌렸어요");
+  });
   document.getElementById("saveSettingsBtn").addEventListener("click", () => {
     const next = {
       ...settings,
@@ -1894,6 +2064,7 @@
     let count = 0;
     if (parsed.settings && typeof parsed.settings === "object") {
       saveSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
+      applyTextColors();
     }
     if (parsed.entries && typeof parsed.entries === "object") {
       Object.entries(parsed.entries).forEach(([dateKey, val]) => {
@@ -1989,6 +2160,7 @@
     applyBackupPayload(raw);
   });
 
+  applyTextColors();
   render();
 })();
 </script>
