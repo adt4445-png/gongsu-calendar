@@ -1021,15 +1021,19 @@
     { id: "purple", label: "보라", light: "#7c3aed", dark: "#a78bfa", dot: "#8b5cf6" }
   ];
 
-  function getSiteColorCss(siteName) {
-    const key = (siteName || "").trim();
-    if (!key) return "";
-    const colorId = (settings.siteColors && settings.siteColors[key]) || "";
+  function getColorById(colorId) {
     if (!colorId) return "";
     const found = SITE_COLORS.find(c => c.id === colorId);
     if (!found) return "";
     const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     return isDark ? found.dark : found.light;
+  }
+
+  function getSiteColorCss(siteName) {
+    const key = (siteName || "").trim();
+    if (!key) return "";
+    const colorId = (settings.siteColors && settings.siteColors[key]) || "";
+    return getColorById(colorId);
   }
 
   let settings = loadSettings();
@@ -1266,21 +1270,34 @@
 
         const nSite = (nShift && nShift.site || "").trim();
         const dSite = (dShift && dShift.site || "").trim();
-        let siteText = "";
-        if (nSite && dSite) {
-          siteText = nSite === dSite ? nSite : `${nSite}/${dSite}`;
-        } else {
-          siteText = nSite || dSite;
-        }
-        if (siteText) {
+        const nCid = (nShift && nShift.siteColor) || "";
+        const dCid = (dShift && dShift.siteColor) || "";
+        const nCss = nCid ? getColorById(nCid) : getSiteColorCss(nSite);
+        const dCss = dCid ? getColorById(dCid) : getSiteColorCss(dSite);
+        if (nSite || dSite) {
           const tag = document.createElement("span");
           tag.className = "site-tag";
-          tag.textContent = siteText;
-          const cCss = getSiteColorCss(nSite || dSite);
-          if (cCss) {
-            tag.style.color = cCss;
-            tag.style.opacity = "1";
-            tag.style.fontWeight = "600";
+          if (nSite && dSite && nSite !== dSite) {
+            const s1 = document.createElement("span");
+            s1.textContent = nSite;
+            if (nCss) { s1.style.color = nCss; s1.style.fontWeight = "600"; }
+            const sep = document.createElement("span");
+            sep.textContent = "/";
+            const s2 = document.createElement("span");
+            s2.textContent = dSite;
+            if (dCss) { s2.style.color = dCss; s2.style.fontWeight = "600"; }
+            tag.appendChild(s1);
+            tag.appendChild(sep);
+            tag.appendChild(s2);
+          } else {
+            const oneSite = nSite || dSite;
+            const oneCss = nSite ? nCss : dCss;
+            tag.textContent = oneSite;
+            if (oneCss) {
+              tag.style.color = oneCss;
+              tag.style.opacity = "1";
+              tag.style.fontWeight = "600";
+            }
           }
           btn.appendChild(tag);
         }
@@ -1450,11 +1467,13 @@
   }
 
   function saveFormToDraftShift() {
+    const prev = draftEntry[activeShift] || {};
     draftEntry[activeShift] = {
       gongsu: Number(document.getElementById("entryGongsu").value) || 0,
       wage: Number(document.getElementById("entryWage").value) || 0,
       site: document.getElementById("entrySite").value.trim(),
-      memo: document.getElementById("entryMemo").value.trim()
+      memo: document.getElementById("entryMemo").value.trim(),
+      siteColor: prev.siteColor !== undefined ? prev.siteColor : ""
     };
   }
 
@@ -1568,13 +1587,10 @@
     }
   }
 
-  let pendingSiteColor = "";
-
   function renderSiteColorPalette() {
     const wrap = document.getElementById("siteColorPalette");
-    const siteName = document.getElementById("entrySite").value.trim();
-    const savedColor = siteName && settings.siteColors ? (settings.siteColors[siteName] || "") : "";
-    const activeColor = siteName ? (savedColor || pendingSiteColor) : pendingSiteColor;
+    const cur = draftEntry[activeShift] || {};
+    const activeColor = cur.siteColor || "";
 
     wrap.innerHTML = SITE_COLORS.map(c => {
       const isSelected = activeColor === c.id;
@@ -1586,15 +1602,9 @@
     wrap.querySelectorAll(".site-color-dot").forEach(btn => {
       btn.addEventListener("click", () => {
         const cid = btn.dataset.cid;
-        pendingSiteColor = cid;
-        const curSite = document.getElementById("entrySite").value.trim();
-        if (curSite) {
-          const nextColors = { ...(settings.siteColors || {}) };
-          if (cid) nextColors[curSite] = cid;
-          else delete nextColors[curSite];
-          saveSettings({ ...settings, siteColors: nextColors });
-          renderRecentSites();
-        }
+        markActiveShiftTouched();
+        if (!draftEntry[activeShift]) saveFormToDraftShift();
+        draftEntry[activeShift].siteColor = cid;
         renderSiteColorPalette();
       });
     });
@@ -1631,7 +1641,9 @@
       if (!s) return null;
       const g = Number(s.gongsu) || 0;
       if (g <= 0 && !s.site && !s.memo) return null;
-      return { gongsu: g, wage: Number(s.wage) || 0, site: s.site, memo: s.memo };
+      const out = { gongsu: g, wage: Number(s.wage) || 0, site: s.site, memo: s.memo };
+      if (s.siteColor) out.siteColor = s.siteColor;
+      return out;
     };
 
     const dayClean = cleanShift(d);
@@ -1645,16 +1657,11 @@
     const newSites = [finalDay?.site, nightClean?.site].filter(Boolean);
     if (newSites.length) {
       let nextRecent = [...(settings.recentSites || [])];
-      const nextColors = { ...(settings.siteColors || {}) };
       newSites.forEach(s => {
         nextRecent = [s, ...nextRecent.filter(x => x !== s)];
-        if (pendingSiteColor && !nextColors[s]) {
-          nextColors[s] = pendingSiteColor;
-        }
       });
-      saveSettings({ ...settings, recentSites: nextRecent.slice(0, 6), siteColors: nextColors });
+      saveSettings({ ...settings, recentSites: nextRecent.slice(0, 6) });
     }
-    pendingSiteColor = "";
 
     closeEntryModal();
     render();
