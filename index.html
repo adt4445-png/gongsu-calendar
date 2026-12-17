@@ -1302,25 +1302,25 @@
           if (nSite && dSite && nSite !== dSite) {
             const s1 = document.createElement("span");
             s1.className = "site-tag-line";
-            s1.textContent = "🌙야 " + nSite;
+            s1.textContent = "야🌙 " + nSite;
             if (nCss) { s1.style.color = nCss; s1.style.fontWeight = "600"; }
             const s2 = document.createElement("span");
             s2.className = "site-tag-line";
-            s2.textContent = "☀️주 " + dSite;
+            s2.textContent = "주☀️ " + dSite;
             if (dCss) { s2.style.color = dCss; s2.style.fontWeight = "600"; }
             tag.appendChild(s1);
             tag.appendChild(s2);
           } else if (nSite && dSite && nSite === dSite) {
             const line = document.createElement("span");
             line.className = "site-tag-line";
-            line.textContent = "🌙야·☀️주 " + nSite;
+            line.textContent = "야🌙·주☀️ " + nSite;
             const oneCss = nCss || dCss;
             if (oneCss) { line.style.color = oneCss; line.style.fontWeight = "600"; }
             tag.appendChild(line);
           } else {
             const line = document.createElement("span");
             line.className = "site-tag-line";
-            const prefix = nSite ? "🌙야 " : "☀️주 ";
+            const prefix = nSite ? "야🌙 " : "주☀️ ";
             line.textContent = prefix + (nSite || dSite);
             const oneCss = nSite ? nCss : dCss;
             if (oneCss) { line.style.color = oneCss; line.style.fontWeight = "600"; }
@@ -1380,8 +1380,8 @@
         const cCss = getSiteColorCss(r.site);
         const titleStyle = cCss ? `style="color:${cCss}"` : "";
         const badges = [
-          r.nightG > 0 ? `<span class="shift-pill-mini night">🌙야간</span>` : "",
-          r.dayG > 0 ? `<span class="shift-pill-mini day">☀️주간</span>` : ""
+          r.nightG > 0 ? `<span class="shift-pill-mini night">야🌙</span>` : "",
+          r.dayG > 0 ? `<span class="shift-pill-mini day">주☀️</span>` : ""
         ].join("");
         return `
           <div class="site-row">
