@@ -328,7 +328,29 @@
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 1.15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
   }
+  .site-tag-line {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shift-pill-mini {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .shift-pill-mini.night { background: rgba(168, 85, 247, 0.16); color: #a855f7; }
+  .shift-pill-mini.day { background: var(--green-soft); color: var(--green); }
   @media (prefers-color-scheme: dark) {
     .site-tag { color: var(--custom-site-color, #f1f5f9); }
   }
@@ -1279,25 +1301,30 @@
           tag.className = "site-tag";
           if (nSite && dSite && nSite !== dSite) {
             const s1 = document.createElement("span");
-            s1.textContent = nSite;
+            s1.className = "site-tag-line";
+            s1.textContent = "야 " + nSite;
             if (nCss) { s1.style.color = nCss; s1.style.fontWeight = "600"; }
-            const sep = document.createElement("span");
-            sep.textContent = "/";
             const s2 = document.createElement("span");
-            s2.textContent = dSite;
+            s2.className = "site-tag-line";
+            s2.textContent = "주 " + dSite;
             if (dCss) { s2.style.color = dCss; s2.style.fontWeight = "600"; }
             tag.appendChild(s1);
-            tag.appendChild(sep);
             tag.appendChild(s2);
+          } else if (nSite && dSite && nSite === dSite) {
+            const line = document.createElement("span");
+            line.className = "site-tag-line";
+            line.textContent = "야·주 " + nSite;
+            const oneCss = nCss || dCss;
+            if (oneCss) { line.style.color = oneCss; line.style.fontWeight = "600"; }
+            tag.appendChild(line);
           } else {
-            const oneSite = nSite || dSite;
+            const line = document.createElement("span");
+            line.className = "site-tag-line";
+            const prefix = nSite ? "야 " : "주 ";
+            line.textContent = prefix + (nSite || dSite);
             const oneCss = nSite ? nCss : dCss;
-            tag.textContent = oneSite;
-            if (oneCss) {
-              tag.style.color = oneCss;
-              tag.style.opacity = "1";
-              tag.style.fontWeight = "600";
-            }
+            if (oneCss) { line.style.color = oneCss; line.style.fontWeight = "600"; }
+            tag.appendChild(line);
           }
           btn.appendChild(tag);
         }
@@ -1352,10 +1379,14 @@
         const splitText = parts.join(" · ");
         const cCss = getSiteColorCss(r.site);
         const titleStyle = cCss ? `style="color:${cCss}"` : "";
+        const badges = [
+          r.nightG > 0 ? `<span class="shift-pill-mini night">🌙야간</span>` : "",
+          r.dayG > 0 ? `<span class="shift-pill-mini day">☀️주간</span>` : ""
+        ].join("");
         return `
           <div class="site-row">
             <div class="row-left">
-              <div class="row-title" ${titleStyle}>${escapeHtml(r.site)}</div>
+              <div class="row-title" ${titleStyle}>${escapeHtml(r.site)}${badges}</div>
               <div class="row-sub">${splitText}</div>
             </div>
             <div class="row-right">
