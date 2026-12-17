@@ -1270,10 +1270,10 @@
 
         const nSite = (nShift && nShift.site || "").trim();
         const dSite = (dShift && dShift.site || "").trim();
-        const nCid = (nShift && nShift.siteColor) || "";
-        const dCid = (dShift && dShift.siteColor) || "";
-        const nCss = nCid ? getColorById(nCid) : getSiteColorCss(nSite);
-        const dCss = dCid ? getColorById(dCid) : getSiteColorCss(dSite);
+        const nHasOwn = nShift && Object.prototype.hasOwnProperty.call(nShift, "siteColor");
+        const dHasOwn = dShift && Object.prototype.hasOwnProperty.call(dShift, "siteColor");
+        const nCss = nHasOwn ? getColorById(nShift.siteColor) : getSiteColorCss(nSite);
+        const dCss = dHasOwn ? getColorById(dShift.siteColor) : getSiteColorCss(dSite);
         if (nSite || dSite) {
           const tag = document.createElement("span");
           tag.className = "site-tag";
@@ -1468,13 +1468,16 @@
 
   function saveFormToDraftShift() {
     const prev = draftEntry[activeShift] || {};
-    draftEntry[activeShift] = {
+    const next = {
       gongsu: Number(document.getElementById("entryGongsu").value) || 0,
       wage: Number(document.getElementById("entryWage").value) || 0,
       site: document.getElementById("entrySite").value.trim(),
-      memo: document.getElementById("entryMemo").value.trim(),
-      siteColor: prev.siteColor !== undefined ? prev.siteColor : ""
+      memo: document.getElementById("entryMemo").value.trim()
     };
+    if (Object.prototype.hasOwnProperty.call(prev, "siteColor")) {
+      next.siteColor = prev.siteColor;
+    }
+    draftEntry[activeShift] = next;
   }
 
   function loadShiftIntoForm() {
@@ -1590,7 +1593,9 @@
   function renderSiteColorPalette() {
     const wrap = document.getElementById("siteColorPalette");
     const cur = draftEntry[activeShift] || {};
-    const activeColor = cur.siteColor || "";
+    const siteName = document.getElementById("entrySite").value.trim();
+    const hasOwn = Object.prototype.hasOwnProperty.call(cur, "siteColor");
+    const activeColor = hasOwn ? (cur.siteColor || "") : (siteName && settings.siteColors ? (settings.siteColors[siteName] || "") : "");
 
     wrap.innerHTML = SITE_COLORS.map(c => {
       const isSelected = activeColor === c.id;
@@ -1642,7 +1647,7 @@
       const g = Number(s.gongsu) || 0;
       if (g <= 0 && !s.site && !s.memo) return null;
       const out = { gongsu: g, wage: Number(s.wage) || 0, site: s.site, memo: s.memo };
-      if (s.siteColor) out.siteColor = s.siteColor;
+      if (Object.prototype.hasOwnProperty.call(s, "siteColor")) out.siteColor = s.siteColor;
       return out;
     };
 
